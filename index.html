@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>동물과 에너지: 소화계 레이싱 게임</title>
+    <title>동물과 에너지: 소화 효소 방패 게임</title>
     <style>
         body {
             margin: 0;
             padding: 0;
-            background: #111;
+            background: #1a1a1a;
             color: #fff;
             font-family: 'Malgun Gothic', sans-serif;
             display: flex;
@@ -16,279 +16,334 @@
             align-items: center;
             height: 100vh;
             overflow: hidden;
+            user-select: none;
         }
-        #game-container {
-            width: 100%;
-            max-width: 600px;
-            height: 90vh;
-            background: linear-gradient(180deg, #2c3e50, #fd746c);
-            border-radius: 15px;
+        #game-wrapper {
             position: relative;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 20px;
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 800px;
+            background: #221a24;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        #ui-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%;
+            padding: 15px;
             box-sizing: border-box;
-            transition: background 0.5s ease;
+            z-index: 10;
+            pointer-events: none;
         }
-        #score-board {
+        .header-info {
             display: flex;
             justify-content: space-between;
-            font-size: 1.2rem;
+            font-size: 1.1rem;
             font-weight: bold;
-            background: rgba(0,0,0,0.4);
-            padding: 10px 15px;
-            border-radius: 10px;
-        }
-        #stage-info {
-            text-align: center;
-            font-size: 1.8rem;
-            margin-top: 20px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
-            animation: pulse 1.5s infinite;
-        }
-        #target-mission {
-            text-align: center;
-            font-size: 1.3rem;
-            color: #ffeb3b;
             background: rgba(0,0,0,0.5);
-            padding: 10px;
-            border-radius: 8px;
-            margin: 10px 0;
+            padding: 8px 12px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
         }
-        #quiz-zone {
-            flex-grow: 1;
+        #mission-card {
+            margin-top: 15px;
+            background: rgba(255, 235, 59, 0.15);
+            border: 2px solid #ffeb3b;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+        }
+        #mission-target {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #ffeb3b;
+            margin-bottom: 3px;
+        }
+        #mission-desc {
+            font-size: 0.9rem;
+            color: #e0e0e0;
+        }
+        canvas {
+            display: block;
+            background: linear-gradient(180deg, #141114 0%, #26192e 100%);
+        }
+        #start-screen, #gameover-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(20, 16, 23, 0.95);
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 15px;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
         }
-        .option-btn {
-            background: rgba(255, 255, 255, 0.9);
-            color: #333;
+        .btn {
+            background: #ffeb3b;
+            color: #111;
             border: none;
-            padding: 15px 20px;
-            font-size: 1.1rem;
+            padding: 15px 40px;
+            font-size: 1.2rem;
             font-weight: bold;
             border-radius: 30px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            margin-top: 20px;
+            box-shadow: 0 5px 15px rgba(255,235,59,0.4);
+            transition: transform 0.2s;
         }
-        .option-btn:hover {
-            transform: scale(1.03);
-            background: #fff;
-        }
-        .option-btn:active {
-            transform: scale(0.98);
-        }
-        #combo-box {
-            font-size: 1.5rem;
-            color: #ff5722;
-            text-align: center;
-            height: 30px;
-            font-weight: bold;
-        }
-        /* 이펙트 레이어 */
-        #effect-layer {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 3rem;
-            font-weight: bold;
-            pointer-events: none;
-            opacity: 0;
-            transition: all 0.3s ease;
-            z-index: 10;
-        }
-        .correct-eff { color: #4caf50; animation: pop 0.5s ease; }
-        .wrong-eff { color: #f44336; animation: pop 0.5s ease; }
-
-        @keyframes pulse {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.03); }
-            100% { transform: scale(1); }
-        }
-        @keyframes pop {
-            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
-            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
-        }
+        .btn:hover { transform: scale(1.05); }
     </style>
 </head>
 <body>
 
-<div id="game-container">
-    <div id="score-board">
-        <div>점수: <span id="score">0</span> 점</div>
-        <div>최고 점수: <span id="high-score">0</span> 점</div>
+<div id="game-wrapper">
+    <!-- UI 레이어 -->
+    <div id="ui-layer">
+        <div class="header-info">
+            <div>SCORE: <span id="score-text">0</span></div>
+            <div>LIFE: <span id="life-text">❤️❤️❤️</span></div>
+        </div>
+        <div id="mission-card">
+            <div id="mission-target">로딩 중...</div>
+            <div id="mission-desc">방패를 움직여 올바른 영양소를 소화시키세요!</div>
+        </div>
     </div>
 
-    <div id="stage-info">입 (Mouth)</div>
-    <div id="target-mission">아밀레이스가 분해하는 영양소를 고르세요!</div>
+    <!-- 시작 화면 -->
+    <div id="start-screen">
+        <h1 style="color:#ffeb3b; font-size:2.2rem; margin-bottom:10px;">소화 효소 방패 레이싱</h1>
+        <p style="color:#bbb; line-height:1.6rem;">
+            하단의 효소 방패를 움직여<br>
+            미션에 맞는 영양소만 받아내세요!<br>
+            엉뚱한 영양소를 받으면 라이프가 깎입니다.
+        </p>
+        <button class="btn" onclick="startGame()">게임 시작</button>
+    </div>
 
-    <div id="combo-box"></div>
+    <!-- 게임 오버 화면 -->
+    <div id="gameover-screen" style="display: none;">
+        <h1 style="color:#ff3d00; font-size:2.5rem;">MISSION FAILED</h1>
+        <p id="final-score" style="font-size:1.4rem; margin: 15px 0;">최종 점수: 0점</p>
+        <button class="btn" onclick="startGame()">다시 도전</button>
+    </div>
 
-    <div id="quiz-zone">
-        </div>
+    <!-- 게임 그래픽 렌더링 캔버스 -->
+    <canvas id="gameCanvas"></canvas>
 </div>
 
-<div id="effect-layer"></div>
-
 <script>
-    // 게임 데이터 구성 (소화계 핵심 개념 반영)
-    const gameData = [
-        {
-            stage: "1단계: 입 (Mouth)",
-            bg: "linear-gradient(180deg, #4a148c, #8e24aa)",
-            mission: "아밀레이스가 녹말을 분해하여 만드는 것은?",
-            options: ["엿당", "포도당", "아미노산", "지방산"],
-            answer: "엿당"
-        },
-        {
-            stage: "2단계: 위 (Stomach)",
-            bg: "linear-gradient(180deg, #b71c1c, #e53935)",
-            mission: "위액에 포함되어 있으며 단백질 소화를 돕는 강산성 물질은?",
-            options: ["염산(강산)", "아밀레이스", "트립신", "쓸개즙"],
-            answer: "염산(강산)"
-        },
-        {
-            stage: "3단계: 위 (Stomach)",
-            bg: "linear-gradient(180deg, #b71c1c, #e53935)",
-            mission: "위에서 최초로 소화가 시작되는 영양소는?",
-            options: ["단백질", "녹말", "지방", "바이타민"],
-            answer: "단백질"
-        },
-        {
-            stage: "4단계: 소장 (Small Intestine)",
-            bg: "linear-gradient(180deg, #0d47a1, #1e88e5)",
-            mission: "이자액에 포함된 단백질 분해 효소의 이름은?",
-            options: ["트립신", "펩신", "라이페이스", "아밀레이스"],
-            answer: "트립신"
-        },
-        {
-            stage: "5단계: 소장 (Small Intestine)",
-            bg: "linear-gradient(180deg, #0d47a1, #1e88e5)",
-            mission: "지방이 최종 분해된 형태 두 가지를 고르세요.",
-            options: ["지방산과 모노글리세리드", "포도당과 아미노산", "엿당과 단백질", "글리코젠과 수분"],
-            answer: "지방산과 모노글리세리드"
-        },
-        {
-            stage: "6단계: 소장 융털 (Villi)",
-            bg: "linear-gradient(180deg, #004d40, #00897b)",
-            mission: "융털의 암죽관으로 흡수되는 영양소는?",
-            options: ["지용성 영양소(지방산 등)", "수용성 영양소(포도당 등)", "아미노산", "무기염류"],
-            answer: "지용성 영양소(지방산 등)"
-        },
-        {
-            stage: "7단계: 대장 (Large Intestine)",
-            bg: "linear-gradient(180deg, #e65100, #fb8c00)",
-            mission: "대장에서 주로 흡수하는 물질은?",
-            options: ["물", "포도당", "지방산", "아미노산"],
-            answer: "물"
-        }
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    // 화면 크기 맞춤
+    const wrapper = document.getElementById("game-wrapper");
+    canvas.width = wrapper.clientWidth;
+    canvas.height = wrapper.clientHeight || 700;
+
+    // 미션 데이터 (교과 개념 연계)
+    const missions = [
+        { target: "녹말 (Starch)", enzyme: "아밀레이스 방패", valid: ["녹말", "탄수화물"], color: "#ff9800" },
+        { target: "단백질 (Protein)", enzyme: "펩신 & 트립신 방패", valid: ["단백질", "아미노산"], color: "#e91e63" },
+        { target: "지방 (Fat)", enzyme: "라이페이스 방패", valid: ["지방", "지방산"], color: "#4caf50" }
     ];
 
-    let currentIdx = 0;
+    let currentMission = missions[0];
     let score = 0;
-    let combo = 0;
-    let highScore = localStorage.getItem("highScore") || 0;
+    let life = 3;
+    let isPlaying = false;
+    let items = [];
+    let particles = [];
+    let missionTimer = 0;
 
-    document.getElementById("high-score").innerText = highScore;
+    // 패들(방패) 설정
+    const paddle = {
+        x: canvas.width / 2 - 60,
+        y: canvas.height - 60,
+        width: 120,
+        height: 20,
+        color: "#ffeb3b"
+    };
 
-    function loadQuiz() {
-        if(currentIdx >= gameData.length) {
-            endGame();
-            return;
-        }
+    // 컨트롤 조작 (마우스 & 터치)
+    window.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        paddle.x = e.clientX - rect.left - paddle.width / 2;
+        keepPaddleInBounds();
+    });
 
-        const currentQuiz = gameData[currentIdx];
+    window.addEventListener("touchmove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        paddle.x = e.touches[0].clientX - rect.left - paddle.width / 2;
+        keepPaddleInBounds();
+    }, { passive: true });
+
+    function keepPaddleInBounds() {
+        if (paddle.x < 0) paddle.x = 0;
+        if (paddle.x + paddle.width > canvas.width) paddle.x = canvas.width - paddle.width;
+    }
+
+    // 미션 무작위 교체
+    function changeMission() {
+        currentMission = missions[Math.floor(Math.random() * missions.length)];
+        document.getElementById("mission-target").innerText = currentMission.enzyme;
+        document.getElementById("mission-desc").innerText = `🎯 [${currentMission.target}] 유기물을 표적하여 소화하세요!`;
+        paddle.color = currentMission.color;
+    }
+
+    // 영양소 아이템 생성기
+    function spawnItem() {
+        const allNames = ["녹말", "탄수화물", "단백질", "아미노산", "지방", "지방산", "바이타민", "물"];
+        const name = allNames[Math.floor(Math.random() * allNames.length)];
         
-        // 화면 테마 업데이트
-        document.getElementById("game-container").style.background = currentQuiz.bg;
-        document.getElementById("stage-info").innerText = currentQuiz.stage;
-        document.getElementById("target-mission").innerText = currentQuiz.mission;
-        
-        // 보기 버튼 생성 (셔플 포함)
-        const quizZone = document.getElementById("quiz-zone");
-        quizZone.innerHTML = "";
-        
-        // 보기 무작위 섞기
-        const shuffledOptions = [...currentQuiz.options].sort(() => Math.random() - 0.5);
-        
-        shuffledOptions.forEach(opt => {
-            const btn = document.createElement("button");
-            btn.className = "option-btn";
-            btn.innerText = opt;
-            btn.onclick = () => checkAnswer(opt, currentQuiz.answer);
-            quizZone.appendChild(btn);
+        // 미션에 부합하는 아이템인지 판별
+        const isValid = currentMission.valid.includes(name);
+
+        items.push({
+            x: Math.random() * (canvas.width - 60) + 30,
+            y: -20,
+            radius: 25,
+            name: name,
+            isValid: isValid,
+            speed: Math.random() * 2 + 3 + (score / 500) // 점수 올라가면 속도 업
         });
     }
 
-    function checkAnswer(selected, correct) {
-        const effLayer = document.getElementById("effect-layer");
-        
-        if(selected === correct) {
-            combo++;
-            let points = 100 + (combo * 10); // 콤보 보너스 점수
-            score += points;
-            
-            effLayer.innerText = `SUCCESS! +${points}`;
-            effLayer.className = "correct-eff";
-            
-            if(combo >= 2) {
-                document.getElementById("combo-box").innerText = `${combo} COMBO!! 🔥`;
-            }
-        } else {
-            combo = 0;
-            document.getElementById("combo-box").innerText = "";
-            effLayer.innerText = "WRONG! 😢";
-            effLayer.className = "wrong-eff";
-        }
-        
-        // 시각 효과 가동
-        effLayer.style.animation = 'none';
-        effLayer.offsetHeight; /* 트리거 리플로우 */
-        effLayer.style.animation = null;
-
-        document.getElementById("score").innerText = score;
-        
-        // 다음 문제로 이동
-        currentIdx++;
-        setTimeout(loadQuiz, 600);
-    }
-
-    function endGame() {
-        document.getElementById("stage-info").innerText = "👑 미션 클리어! 👑";
-        document.getElementById("target-mission").innerText = "모든 소화 기관 터널을 무사히 통과했습니다!";
-        document.getElementById("quiz-zone").innerHTML = `
-            <div style="text-align:center; font-size:1.5rem; line-height:2rem;">
-                최종 스코어: <b style="color:#ffeb3b">${score}점</b><br>
-                <button onclick="resetGame()" class="option-btn" style="margin-top:20px; background:#ffeb3b;">다시 도전하기</button>
-            </div>
-        `;
-        document.getElementById("combo-box").innerText = "";
-
-        if(score > highScore) {
-            highScore = score;
-            localStorage.setItem("highScore", highScore);
-            document.getElementById("high-score").innerText = highScore;
+    // 이펙트 파티클 생성
+    function createParticles(x, y, color) {
+        for(let i=0; i<10; i++) {
+            particles.push({
+                x: x, y: y,
+                vx: (Math.random() - 0.5) * 6,
+                vy: (Math.random() - 0.5) * 6,
+                radius: Math.random() * 3 + 2,
+                color: color,
+                alpha: 1
+            });
         }
     }
 
-    function resetGame() {
-        currentIdx = 0;
+    function startGame() {
         score = 0;
-        combo = 0;
-        document.getElementById("score").innerText = score;
-        document.getElementById("combo-box").innerText = "";
-        loadQuiz();
+        life = 3;
+        items = [];
+        particles = [];
+        isPlaying = true;
+        missionTimer = 0;
+        
+        document.getElementById("score-text").innerText = score;
+        document.getElementById("life-text").innerText = "❤️❤️❤️";
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("gameover-screen").style.display = "none";
+        
+        changeMission();
+        animate();
     }
 
-    // 첫 실행
-    loadQuiz();
+    function gameOver() {
+        isPlaying = false;
+        document.getElementById("final-score").innerText = `최종 점수: ${score}점`;
+        document.getElementById("gameover-screen").style.display = "flex";
+    }
+
+    // 메인 루프 애니메이션 Engine
+    function animate() {
+        if (!isPlaying) return;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. 주기적 이벤트 처리
+        missionTimer++;
+        if (missionTimer % 400 === 0) changeMission(); // 주기적으로 미션 변경
+        if (missionTimer % 60 === 0) spawnItem();      // 아이템 스폰
+
+        // 2. 방패(효소) 그리기
+        ctx.fillStyle = paddle.color;
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = paddle.color;
+        ctx.beginPath();
+        ctx.roundRect(paddle.x, paddle.y, paddle.width, paddle.height, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0; // 그림자 초기화
+
+        // 3. 영양소 원형 오브젝트 처리
+        for (let i = items.length - 1; i >= 0; i--) {
+            let item = items[i];
+            item.y += item.speed;
+
+            // 오브젝트 본체 그리기
+            ctx.fillStyle = "rgba(255,255,255,0.15)";
+            ctx.strokeStyle = item.isValid ? paddle.color : "#666";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 텍스트 그리기
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 13px Malgun Gothic";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(item.name, item.x, item.y);
+
+            // 물리 충돌 체크 (방패와 충돌했는가?)
+            if (item.y + item.radius >= paddle.y && 
+                item.x >= paddle.x && 
+                item.x <= paddle.x + paddle.width && 
+                item.y - item.radius <= paddle.y + paddle.height) {
+                
+                // 다시 한번 현재 미션 기준으로 유효성 체크 (실시간 변화 반영)
+                const realTimeValid = currentMission.valid.includes(item.name);
+
+                if (realTimeValid) {
+                    score += 100;
+                    document.getElementById("score-text").innerText = score;
+                    createParticles(item.x, item.y, paddle.color);
+                } else {
+                    life--;
+                    document.getElementById("life-text").innerText = "❤️".repeat(life) + "🖤".repeat(3-life);
+                    createParticles(item.x, item.y, "#ff3d00");
+                    if (life <= 0) gameOver();
+                }
+                items.splice(i, 1);
+                continue;
+            }
+
+            // 화면 아래로 벗어난 경우
+            if (item.y - item.radius > canvas.height) {
+                // 정답인데 놓치면 패널티 (수업 집중도 향상)
+                if (currentMission.valid.includes(item.name)) {
+                    score = Math.max(0, score - 50);
+                    document.getElementById("score-text").innerText = score;
+                }
+                items.splice(i, 1);
+            }
+        }
+
+        // 4. 파티클 이펙트 처리
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.alpha -= 0.02;
+            if (p.alpha <= 0) {
+                particles.splice(i, 1);
+                continue;
+            }
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.alpha;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1.0; // 알파 초기화
+
+        requestAnimationFrame(animate);
+    }
 </script>
 </body>
 </html>
